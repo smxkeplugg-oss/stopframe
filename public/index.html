@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14120f">
+  <title>Stopframe — free stop-motion studio in your browser</title>
+  <meta name="description" content="Stopframe is a free stop-motion studio for your phone or computer. Capture frames with onion skinning, set the frame rate, reorder frames, and export WebM, GIF and a zip of frames. No account needed.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%23ff6a3d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%2314120f'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23f4efe4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#studio">Skip to the studio</a>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Stopframe home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="#ff6a3d"/><circle cx="16" cy="16" r="7" fill="#14120f"/><circle cx="16" cy="16" r="3" fill="#f4efe4"/></svg>
+      Stopframe
+    </a>
+    <nav class="topnav" aria-label="Main">
+      <a href="#about">About</a>
+      <a href="./gallery.html">Gallery</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="studio" class="studio" aria-labelledby="studioTitle">
+      <div class="intro">
+        <p class="eyebrow">Stop-motion studio</p>
+        <h1 id="studioTitle">Move it. Snap it. <em>Play it.</em></h1>
+        <p class="lede">Capture frames with your camera or add photos. Stopframe keeps the last frame as a ghost so you can line up the next one.</p>
+      </div>
+
+      <p id="appNotice" class="notice" role="status" hidden></p>
+
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <video id="camera" playsinline muted autoplay></video>
+          <img id="onion" class="onion" alt="" hidden>
+          <img id="still" class="still" alt="" hidden>
+          <canvas id="playCanvas" class="play-canvas" hidden aria-label="Loop preview"></canvas>
+          <div id="grid" class="grid" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <div id="stageEmpty" class="stage-empty">
+            <p class="empty-title">Your studio is empty</p>
+            <p class="empty-sub">Start the camera and tap the shutter, or add photos from your device.</p>
+          </div>
+          <div class="stage-tags">
+            <span id="liveTag" class="tag" hidden><i class="dot" aria-hidden="true"></i>Camera on</span>
+            <span id="stillTag" class="tag" hidden></span>
+          </div>
+          <button id="btnFlip" class="stage-btn" type="button" hidden aria-label="Switch camera">⇄</button>
+          <div id="flash" class="flash" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="capture-bar">
+        <button id="btnPick" class="capture-side" type="button"><span class="ico" aria-hidden="true">+</span>Photos</button>
+        <button id="btnShoot" class="shutter" type="button" disabled aria-label="Capture a frame"><span></span></button>
+        <button id="btnCamera" class="capture-side" type="button" aria-pressed="false"><span class="ico" aria-hidden="true">◉</span><span id="btnCameraLabel">Camera</span></button>
+      </div>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden>
+      <p id="cameraHint" class="hint" role="status">Tap Camera to use this device's camera, or Photos to add pictures from your files. Nothing is uploaded until you save a project.</p>
+
+      <section class="panel" aria-labelledby="lookTitle">
+        <div class="panel-head">
+          <h2 id="lookTitle">Onion skin and grid</h2>
+        </div>
+        <div class="row">
+          <label class="switch-label" for="onionOn"><span>Onion skin</span>
+            <input type="checkbox" id="onionOn" class="switch" checked></label>
+        </div>
+        <div class="row slider-row">
+          <label for="onionRange">Onion skin amount</label>
+          <output id="onionOut" for="onionRange">45%</output>
+        </div>
+        <input type="range" id="onionRange" min="0" max="100" step="1" value="45" aria-label="Onion skin opacity in percent">
+        <div class="row">
+          <label class="switch-label" for="gridOn"><span>Composition grid</span>
+            <input type="checkbox" id="gridOn" class="switch" checked></label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="playTitle">
+        <div class="panel-head">
+          <h2 id="playTitle">Playback</h2>
+          <span id="frameCounter" class="counter">Frame 0 of 0</span>
+        </div>
+        <div class="row slider-row">
+          <label for="fpsRange">Frames per second</label>
+          <output id="fpsOut" for="fpsRange">8 fps</output>
+        </div>
+        <input type="range" id="fpsRange" min="1" max="24" step="1" value="8" aria-label="Frames per second">
+        <div class="row row-wrap">
+          <label class="switch-label" for="loopOn"><span>Loop preview</span>
+            <input type="checkbox" id="loopOn" class="switch" checked></label>
+          <button id="btnPlay" class="btn" type="button" disabled>▶ Play loop</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="framesTitle">
+        <div class="panel-head">
+          <h2 id="framesTitle">Frames</h2>
+          <span id="frameCount" class="counter">0 / 60</span>
+        </div>
+        <p id="stripHint" class="hint" hidden>Tap a frame to view it. Use its buttons to move, copy or delete it. With a mouse you can also drag frames to reorder them.</p>
+        <ol id="frameStrip" class="strip" aria-label="Frames in order" hidden></ol>
+        <p id="stripEmpty" class="empty-line">No frames yet. Frames you capture or add will appear here in order.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="saveTitle">
+        <div class="panel-head">
+          <h2 id="saveTitle">Save and share</h2>
+        </div>
+        <label class="field-label" for="projectName">Project name</label>
+        <input id="projectName" class="text-input" type="text" maxlength="80" placeholder="My clay dinosaur" autocomplete="off">
+        <div class="btn-row">
+          <button id="btnSave" class="btn primary" type="button" disabled>Save project</button>
+          <a class="btn ghost" href="./gallery.html">Gallery</a>
+        </div>
+        <p id="saveStatus" class="hint" role="status">Saving stores the project in the Stopframe database and gives you a share link. Up to 60 frames per saved project.</p>
+        <div id="shareBox" class="share-box" hidden>
+          <label class="field-label" for="shareLink">Share link</label>
+          <div class="share-row">
+            <input id="shareLink" class="text-input" type="url" readonly aria-label="Share link">
+            <button id="btnCopy" class="btn" type="button">Copy</button>
+          </div>
+          <p id="shareNote" class="hint"></p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="exportTitle">
+        <div class="panel-head">
+          <h2 id="exportTitle">Export</h2>
+        </div>
+        <fieldset class="seg" id="aspectField">
+          <legend>Video shape</legend>
+          <label><input type="radio" name="aspect" value="1:1" checked><span>Square<small>1080 × 1080</small></span></label>
+          <label><input type="radio" name="aspect" value="9:16"><span>Vertical<small>1080 × 1920</small></span></label>
+        </fieldset>
+        <div class="btn-row export-btns">
+          <button id="btnWebm" class="btn" type="button" disabled>Export WebM</button>
+          <button id="btnGif" class="btn" type="button" disabled>Export GIF</button>
+          <button id="btnZip" class="btn" type="button" disabled>Download ZIP</button>
+        </div>
+        <p id="exportStatus" class="hint" role="status">Exports run in your browser. WebM renders at the chosen size. GIF renders at 540 px on the long side. The zip holds every frame as a JPEG.</p>
+      </section>
+    </section>
+
+    <section id="about" class="landing" aria-labelledby="aboutTitle">
+      <div class="landing-inner">
+        <p class="eyebrow">About Stopframe</p>
+        <h2 id="aboutTitle">A stop-motion studio that fits in your pocket.</h2>
+        <p class="lead">Stopframe is a free web app for making stop-motion clips. It runs in your browser on a phone or a computer. There is no account and nothing to install.</p>
+
+        <div class="steps">
+          <article>
+            <span>Step 01</span>
+            <h3>Set up your shot</h3>
+            <p>Tap Camera to use your phone camera, or tap Photos to add pictures. When the camera is not available, Stopframe asks you to add photos instead.</p>
+          </article>
+          <article>
+            <span>Step 02</span>
+            <h3>Capture frame by frame</h3>
+            <p>Move your subject a little, then tap the shutter. The last frame stays over the live view as a ghost image. Use the slider to make the ghost stronger or lighter, and turn on the grid to keep things lined up.</p>
+          </article>
+          <article>
+            <span>Step 03</span>
+            <h3>Shape the motion</h3>
+            <p>Set frames per second from 1 to 24 and play the loop. In the frame strip you can move frames, copy a frame, or delete it. Tap a frame to look at it in the stage.</p>
+          </article>
+          <article>
+            <span>Step 04</span>
+            <h3>Export or share</h3>
+            <p>Export a WebM video at 1080 × 1080 or 1080 × 1920, an animated GIF, or a zip file of all frames. Save the project to get a share link, and it can appear in the public gallery.</p>
+          </article>
+        </div>
+
+        <h3>What you get</h3>
+        <ul class="ticks">
+          <li>Camera capture with onion skin and a composition grid.</li>
+          <li>Frame reordering, duplication and deletion.</li>
+          <li>Loop preview from 1 to 24 frames per second.</li>
+          <li>WebM video, animated GIF and zip export, made in your browser.</li>
+          <li>Share links and a public gallery, with no sign-up.</li>
+        </ul>
+
+        <h3>Your frames and your privacy</h3>
+        <p>Camera frames and photos stay on your device while you work. They are sent to the Stopframe database only when you press Save project. Saved projects are public: anyone with the share link can open them, and they can appear in the gallery. Do not save private pictures.</p>
+
+        <h3>Browser support</h3>
+        <p>Stopframe works best in an up-to-date Chrome, Edge, Firefox or Safari. WebM video export needs a browser that can record a canvas. If yours cannot, Stopframe tells you, and you can still export a GIF, a zip of frames and save the project.</p>
+
+        <p class="landing-cta"><a class="btn primary" href="#studio">Back to the studio</a> <a class="btn ghost-dark" href="./gallery.html">See the gallery</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Built by Smoke Mix Lab. <a href="https://smokemixlab.org" rel="noopener">smokemixlab.org</a></p>
+  </footer>
+
+  <p id="srStatus" class="sr-only" role="status" aria-live="polite"></p>
+  <script src="./config.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
